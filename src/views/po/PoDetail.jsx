@@ -251,10 +251,8 @@ function MultiStage({ data, options, field, label, done, updateStage, t }) {
           ))}
         </div>
       </div>
-      <div className="space-y-2">
-        <Label>{t("custom")}</Label>
-        <Input data-testid={`${field}-custom`} value={data[`${field}_custom`] || ""} onChange={(e) => updateStage({ [`${field}_custom`]: e.target.value })} placeholder={t("customPlaceholder")} className="h-11 rounded-xl" />
-      </div>
+      <StageTextField label={t("custom")} testid={`${field}-custom`} placeholder={t("customPlaceholder")}
+        value={data[`${field}_custom`]} onSave={(v) => updateStage({ [`${field}_custom`]: v })} />
       <MarkDoneBtn done={done} onToggle={() => updateStage({ done: !done })} t={t} />
     </div>
   );

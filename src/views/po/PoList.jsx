@@ -53,14 +53,21 @@ const PROGRESS_TONES = [
 
 /** Progres tahap PO: bar tebal berwarna + badge "% Selesai" (kelipatan 5) + "Tahap x dari n". */
 /** Tautan kecil "Unduh PDF" untuk satu PO (di baris progres). */
-function PoPdfLink({ po }) {
+/** Unduh PDF 1 PO — dipakai di kartu PO & di dialog hapus. */
+function usePoPdf(po) {
   const [busy, setBusy] = useState(false);
   const download = async () => {
+    if (!po) return;
     setBusy(true);
     try { await api.exportPoRekapPdf({ id: po.id }, `PO_${String(po.po_number || "SCA").replace(/[^\w.-]+/g, "_")}.pdf`); }
     catch { toast.error("Gagal mengunduh PDF"); }
     finally { setBusy(false); }
   };
+  return [busy, download];
+}
+
+function PoPdfLink({ po }) {
+  const [busy, download] = usePoPdf(po);
   return (
     <button type="button" onClick={download} disabled={busy} data-testid={`po-pdf-${po.po_number}`}
       className="inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-60">
@@ -149,6 +156,9 @@ export default function PoList() {
     refetchOnMount: "always",
   });
   useEffect(() => { if (error) toast.error(error?.response?.data?.detail || "Gagal memuat"); }, [error]);
+
+  const delPo = pos.find((p) => p.id === delId);
+  const [delPdfBusy, downloadDelPdf] = usePoPdf(delPo);
 
   const confirmDelete = async () => {
     try {
@@ -313,9 +323,15 @@ export default function PoList() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmDelete")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("poNumber")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              <b>{delPo?.po_number}</b>{delPo?.client_name ? ` · ${delPo.client_name}` : ""}. Unduh PDF-nya dulu bila perlu arsip — data yang dihapus tidak bisa dikembalikan.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
+            <Button type="button" variant="outline" className="gap-1.5 sm:mr-auto" disabled={delPdfBusy}
+              data-testid="po-delete-pdf" onClick={downloadDelPdf}>
+              <FileDown className="h-4 w-4" /> {delPdfBusy ? "Mengunduh…" : "Unduh PDF"}
+            </Button>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction data-testid="po-confirm-delete" onClick={confirmDelete} className="bg-destructive text-destructive-foreground">{t("delete")}</AlertDialogAction>
           </AlertDialogFooter>
